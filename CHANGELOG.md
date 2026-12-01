@@ -1,5 +1,14 @@
 # Changelog
 
+## 01-12-2026
+
+### @ston-fi/omniston-sdk@0.8.14
+
+#### Added
+
+- Extended `Order` with optional `orderCreationTxHash` and `orderCancellationTxHash` fields for on-chain limit order creation/funding and cancellation transactions.
+- Extended `Execution` with optional `inputPositionCreationTxHash`, `inputPositionCompletionTxHash`, `inputPositionRollbackTxHash`, `outputPositionCreationTxHash`, `outputPositionCompletionTxHash`, and `outputPositionRollbackTxHash` fields for settlement transactions on the input and output networks. Hashes are reported as they become available, including while the order is active.
+
 ## 09-11-2026
 
 ### @ston-fi/omniston-sdk@0.8.13
