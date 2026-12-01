@@ -4,6 +4,8 @@
 
 ### @ston-fi/omniston-sdk@0.8.14
 
+### @ston-fi/omniston-sdk-react@0.8.14
+
 #### Added
 
 - Extended `Order` with optional `orderCreationTxHash` and `orderCancellationTxHash` fields for on-chain limit order creation/funding and cancellation transactions.
