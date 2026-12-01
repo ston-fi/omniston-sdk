@@ -11,6 +11,7 @@ import {
 } from "@ston-fi/omniston-sdk-react";
 
 import { ExplorerAddressPreview } from "~/components/ExplorerAddressPreview";
+import { ExplorerTransactionPreview } from "~/components/ExplorerTransactionPreview";
 import { TradeTrackStatusPresenter } from "~/components/TradeTrackStatusPresenter";
 import { Copy } from "~/components/ui/copy";
 import { CopyJsonCard } from "~/components/ui/copy-json-card";
@@ -95,7 +96,7 @@ function OrderEventView({
   order: Order;
   className?: string;
 }) {
-  const { formatAddress, formatAssetAmount } = useFormatters();
+  const { formatAddress, formatAssetAmount, formatTxHash } = useFormatters();
   const { inputAsset, inputNativeAsset, outputAsset, outputNativeAsset } =
     useQuoteAssets(quote);
 
@@ -106,6 +107,8 @@ function OrderEventView({
     executions,
     protocolContractAddress,
     remainingInputUnits,
+    orderCreationTxHash,
+    orderCancellationTxHash,
   } = order;
 
   return (
@@ -149,6 +152,28 @@ function OrderEventView({
           <span>Remaining input units:</span>
           <p>{formatAssetAmount(remainingInputUnits, inputAsset)}</p>
         </li>
+        {orderCreationTxHash ? (
+          <li>
+            <span>orderCreationTxHash</span>
+            <ExplorerTransactionPreview
+              chain={quote.inputAsset.chain.$case}
+              txId={orderCreationTxHash}
+            >
+              {formatTxHash(orderCreationTxHash)}
+            </ExplorerTransactionPreview>
+          </li>
+        ) : null}
+        {orderCancellationTxHash ? (
+          <li>
+            <span>orderCancellationTxHash</span>
+            <ExplorerTransactionPreview
+              chain={quote.inputAsset.chain.$case}
+              txId={orderCancellationTxHash}
+            >
+              {formatTxHash(orderCancellationTxHash)}
+            </ExplorerTransactionPreview>
+          </li>
+        ) : null}
       </DescriptionList>
 
       {executions.length > 0 ? (
@@ -176,7 +201,7 @@ function EscrowExecution({
   executions: Execution[];
   execution: Execution;
 }) {
-  const { formatAddress, formatAssetAmount } = useFormatters();
+  const { formatAddress, formatAssetAmount, formatTxHash } = useFormatters();
   const { inputAsset, inputNativeAsset, outputAsset, outputNativeAsset } =
     useQuoteAssets(quote);
 
@@ -191,10 +216,16 @@ function EscrowExecution({
     inputPositionAddress,
     inputPositionPhase,
     inputPositionPhaseTimestamps,
+    inputPositionCreationTxHash,
+    inputPositionCompletionTxHash,
+    inputPositionRollbackTxHash,
     srcResolverAddress,
     outputPositionAddress,
     outputPositionPhase,
     outputPositionPhaseTimestamps,
+    outputPositionCreationTxHash,
+    outputPositionCompletionTxHash,
+    outputPositionRollbackTxHash,
   } = execution;
 
   const secretHashStr = secretHash?.toString();
@@ -250,6 +281,39 @@ function EscrowExecution({
         <ExecutionPhaseTimestampsPresenter
           timestamps={inputPositionPhaseTimestamps}
         />
+        {inputPositionCreationTxHash ? (
+          <li>
+            <span>inputPositionCreationTxHash</span>
+            <ExplorerTransactionPreview
+              chain={quote.inputAsset.chain.$case}
+              txId={inputPositionCreationTxHash}
+            >
+              {formatTxHash(inputPositionCreationTxHash)}
+            </ExplorerTransactionPreview>
+          </li>
+        ) : null}
+        {inputPositionCompletionTxHash ? (
+          <li>
+            <span>inputPositionCompletionTxHash</span>
+            <ExplorerTransactionPreview
+              chain={quote.inputAsset.chain.$case}
+              txId={inputPositionCompletionTxHash}
+            >
+              {formatTxHash(inputPositionCompletionTxHash)}
+            </ExplorerTransactionPreview>
+          </li>
+        ) : null}
+        {inputPositionRollbackTxHash ? (
+          <li>
+            <span>inputPositionRollbackTxHash</span>
+            <ExplorerTransactionPreview
+              chain={quote.inputAsset.chain.$case}
+              txId={inputPositionRollbackTxHash}
+            >
+              {formatTxHash(inputPositionRollbackTxHash)}
+            </ExplorerTransactionPreview>
+          </li>
+        ) : null}
         <hr />
         <li>
           <span>outputUnits</span>
@@ -277,6 +341,39 @@ function EscrowExecution({
           <ExecutionPhaseTimestampsPresenter
             timestamps={outputPositionPhaseTimestamps}
           />
+        ) : null}
+        {outputPositionCreationTxHash ? (
+          <li>
+            <span>outputPositionCreationTxHash</span>
+            <ExplorerTransactionPreview
+              chain={quote.outputAsset.chain.$case}
+              txId={outputPositionCreationTxHash}
+            >
+              {formatTxHash(outputPositionCreationTxHash)}
+            </ExplorerTransactionPreview>
+          </li>
+        ) : null}
+        {outputPositionCompletionTxHash ? (
+          <li>
+            <span>outputPositionCompletionTxHash</span>
+            <ExplorerTransactionPreview
+              chain={quote.outputAsset.chain.$case}
+              txId={outputPositionCompletionTxHash}
+            >
+              {formatTxHash(outputPositionCompletionTxHash)}
+            </ExplorerTransactionPreview>
+          </li>
+        ) : null}
+        {outputPositionRollbackTxHash ? (
+          <li>
+            <span>outputPositionRollbackTxHash</span>
+            <ExplorerTransactionPreview
+              chain={quote.outputAsset.chain.$case}
+              txId={outputPositionRollbackTxHash}
+            >
+              {formatTxHash(outputPositionRollbackTxHash)}
+            </ExplorerTransactionPreview>
+          </li>
         ) : null}
       </DescriptionList>
     </div>

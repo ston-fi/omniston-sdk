@@ -64,12 +64,17 @@ export function useFormatters() {
       );
     };
 
+    const formatTxHash = (txId: string): string => {
+      return trimStringWithEllipsis(txId, 6, 4);
+    };
+
     return {
       formatUnits,
       formatAssetAmount,
       formatAddress,
       formatAddressString,
       formatAssetId,
+      formatTxHash,
     };
   }, [locale]);
 }
