@@ -15,6 +15,10 @@ enum ExecutionPhase {
   //
   // During this phase, the resolver that created the reservation can proceed
   // with settlement.
+  //
+  // This is also the zero/default enum value. In particular, a default output
+  // phase is not evidence that a destination position has been created or
+  // funded. Authenticate the actual position before disclosing a secret.
   EXECUTION_PHASE_CREATED = 0;
 
   // (HTLC only) The creation transaction has reached on-chain finality and can
@@ -70,6 +74,16 @@ message ExecutionPhaseTimestamps {
 }
 
 // Progress and state of a single order execution or fill fragment.
+//
+// Settlement transaction hashes are reported independently as each operation
+// takes effect and its hash becomes known, including while the order is active.
+// `input_position_*_tx_hash` fields identify transactions on the input asset's
+// network. `output_position_*_tx_hash` fields identify transactions on the
+// output asset's network. Both positions may be on the same network.
+// TON hashes have 64 hexadecimal characters without a prefix. EVM hashes have
+// a `0x` prefix followed by 64 hexadecimal characters. Unavailable or
+// inapplicable hashes are omitted. The same transaction may appear in several
+// fields or executions.
 message Execution {
   // Index of execution for partial fills.
   //
@@ -114,6 +128,15 @@ message Execution {
   // receive the **Input asset** upon successful completion of the execution.
   stonfi.common.v1.ChainAddress src_resolver_address = 13;
 
+  // Creation/funding or reservation of the Input position on the source network.
+  optional string input_position_creation_tx_hash = 16;
+
+  // Completion that unlocks the Input position on the source network.
+  optional string input_position_completion_tx_hash = 17;
+
+  // Rollback of the Input position on the source network.
+  optional string input_position_rollback_tx_hash = 18;
+
   // **[HTLC-Only]** Address of the **Output position** on **Destination
   // blockchain**
   //
@@ -133,6 +156,15 @@ message Execution {
   //
   // This parameter is present for HTLC flows and omitted for intrachain flows.
   optional ExecutionPhaseTimestamps output_position_phase_timestamps = 22;
+
+  // Creation and funding of the Output position on the destination network.
+  optional string output_position_creation_tx_hash = 26;
+
+  // Completion that unlocks the Output position on the destination network.
+  optional string output_position_completion_tx_hash = 27;
+
+  // Rollback of the Output position on the destination network.
+  optional string output_position_rollback_tx_hash = 28;
 }
 
 //////////////////////////////////////////////
@@ -202,6 +234,17 @@ message Order {
   //
   // Empty if unknown (for example, for limit orders).
   optional uint64 maximum_finish_timestamp = 21;
+
+  // Creation/funding transaction hash of an on-chain limit order on the input
+  // asset's network. TON hashes have 64 hexadecimal characters without a
+  // prefix. EVM hashes have a `0x` prefix followed by 64 hexadecimal
+  // characters. Omitted for off-chain creation or if unavailable.
+  optional string order_creation_tx_hash = 22;
+
+  // On-chain limit order cancellation transaction hash on the input asset's
+  // network, in the same format as `order_creation_tx_hash`. Omitted for
+  // off-chain cancellation or if unavailable.
+  optional string order_cancellation_tx_hash = 23;
 }
 
 //////////////////////////////////////////////

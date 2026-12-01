@@ -22,6 +22,10 @@ export const ExecutionPhase = {
    *
    * During this phase, the resolver that created the reservation can proceed
    * with settlement.
+   *
+   * This is also the zero/default enum value. In particular, a default output
+   * phase is not evidence that a destination position has been created or
+   * funded. Authenticate the actual position before disclosing a secret.
    */
   EXECUTION_PHASE_CREATED: "EXECUTION_PHASE_CREATED",
   /**
@@ -228,7 +232,19 @@ export interface ExecutionPhaseTimestamps {
   publicRollbackAvailableTimestamp?: number | undefined;
 }
 
-/** Progress and state of a single order execution or fill fragment. */
+/**
+ * Progress and state of a single order execution or fill fragment.
+ *
+ * Settlement transaction hashes are reported independently as each operation
+ * takes effect and its hash becomes known, including while the order is active.
+ * `input_position_*_tx_hash` fields identify transactions on the input asset's
+ * network. `output_position_*_tx_hash` fields identify transactions on the
+ * output asset's network. Both positions may be on the same network.
+ * TON hashes have 64 hexadecimal characters without a prefix. EVM hashes have
+ * a `0x` prefix followed by 64 hexadecimal characters. Unavailable or
+ * inapplicable hashes are omitted. The same transaction may appear in several
+ * fields or executions.
+ */
 export interface Execution {
   /**
    * Index of execution for partial fills.
@@ -274,6 +290,12 @@ export interface Execution {
    * receive the **Input asset** upon successful completion of the execution.
    */
   srcResolverAddress: ChainAddress;
+  /** Creation/funding or reservation of the Input position on the source network. */
+  inputPositionCreationTxHash?: string | undefined;
+  /** Completion that unlocks the Input position on the source network. */
+  inputPositionCompletionTxHash?: string | undefined;
+  /** Rollback of the Input position on the source network. */
+  inputPositionRollbackTxHash?: string | undefined;
   /**
    * *[HTLC-Only]** Address of the **Output position** on **Destination
    * blockchain**
@@ -297,6 +319,12 @@ export interface Execution {
    * This parameter is present for HTLC flows and omitted for intrachain flows.
    */
   outputPositionPhaseTimestamps?: ExecutionPhaseTimestamps | undefined;
+  /** Creation and funding of the Output position on the destination network. */
+  outputPositionCreationTxHash?: string | undefined;
+  /** Completion that unlocks the Output position on the destination network. */
+  outputPositionCompletionTxHash?: string | undefined;
+  /** Rollback of the Output position on the destination network. */
+  outputPositionRollbackTxHash?: string | undefined;
 }
 
 /** Current aggregated state of an order together with its executions. */
@@ -353,6 +381,19 @@ export interface Order {
    * Empty if unknown (for example, for limit orders).
    */
   maximumFinishTimestamp?: number | undefined;
+  /**
+   * Creation/funding transaction hash of an on-chain limit order on the input
+   * asset's network. TON hashes have 64 hexadecimal characters without a
+   * prefix. EVM hashes have a `0x` prefix followed by 64 hexadecimal
+   * characters. Omitted for off-chain creation or if unavailable.
+   */
+  orderCreationTxHash?: string | undefined;
+  /**
+   * On-chain limit order cancellation transaction hash on the input asset's
+   * network, in the same format as `order_creation_tx_hash`. Omitted for
+   * off-chain cancellation or if unavailable.
+   */
+  orderCancellationTxHash?: string | undefined;
 }
 
 export interface OrderStatusEvent {
@@ -515,9 +556,15 @@ function createBaseExecution(): Execution {
     inputPositionPhase: ExecutionPhase.EXECUTION_PHASE_CREATED,
     inputPositionPhaseTimestamps: undefined,
     srcResolverAddress: undefined,
+    inputPositionCreationTxHash: undefined,
+    inputPositionCompletionTxHash: undefined,
+    inputPositionRollbackTxHash: undefined,
     outputPositionAddress: undefined,
     outputPositionPhase: undefined,
     outputPositionPhaseTimestamps: undefined,
+    outputPositionCreationTxHash: undefined,
+    outputPositionCompletionTxHash: undefined,
+    outputPositionRollbackTxHash: undefined,
   };
 }
 
@@ -559,6 +606,17 @@ export const Execution: MessageFns<Execution> = {
       srcResolverAddress: isSet(object.src_resolver_address)
         ? ChainAddress.fromJSON(object.src_resolver_address)
         : undefined,
+      inputPositionCreationTxHash: isSet(object.input_position_creation_tx_hash)
+        ? globalThis.String(object.input_position_creation_tx_hash)
+        : undefined,
+      inputPositionCompletionTxHash: isSet(
+        object.input_position_completion_tx_hash,
+      )
+        ? globalThis.String(object.input_position_completion_tx_hash)
+        : undefined,
+      inputPositionRollbackTxHash: isSet(object.input_position_rollback_tx_hash)
+        ? globalThis.String(object.input_position_rollback_tx_hash)
+        : undefined,
       outputPositionAddress: isSet(object.output_position_address)
         ? ChainAddress.fromJSON(object.output_position_address)
         : undefined,
@@ -571,6 +629,21 @@ export const Execution: MessageFns<Execution> = {
         ? ExecutionPhaseTimestamps.fromJSON(
             object.output_position_phase_timestamps,
           )
+        : undefined,
+      outputPositionCreationTxHash: isSet(
+        object.output_position_creation_tx_hash,
+      )
+        ? globalThis.String(object.output_position_creation_tx_hash)
+        : undefined,
+      outputPositionCompletionTxHash: isSet(
+        object.output_position_completion_tx_hash,
+      )
+        ? globalThis.String(object.output_position_completion_tx_hash)
+        : undefined,
+      outputPositionRollbackTxHash: isSet(
+        object.output_position_rollback_tx_hash,
+      )
+        ? globalThis.String(object.output_position_rollback_tx_hash)
         : undefined,
     };
   },
@@ -618,6 +691,16 @@ export const Execution: MessageFns<Execution> = {
         message.srcResolverAddress,
       );
     }
+    if (message.inputPositionCreationTxHash !== undefined) {
+      obj.input_position_creation_tx_hash = message.inputPositionCreationTxHash;
+    }
+    if (message.inputPositionCompletionTxHash !== undefined) {
+      obj.input_position_completion_tx_hash =
+        message.inputPositionCompletionTxHash;
+    }
+    if (message.inputPositionRollbackTxHash !== undefined) {
+      obj.input_position_rollback_tx_hash = message.inputPositionRollbackTxHash;
+    }
     if (message.outputPositionAddress !== undefined) {
       obj.output_position_address = ChainAddress.toJSON(
         message.outputPositionAddress,
@@ -632,6 +715,18 @@ export const Execution: MessageFns<Execution> = {
       obj.output_position_phase_timestamps = ExecutionPhaseTimestamps.toJSON(
         message.outputPositionPhaseTimestamps,
       );
+    }
+    if (message.outputPositionCreationTxHash !== undefined) {
+      obj.output_position_creation_tx_hash =
+        message.outputPositionCreationTxHash;
+    }
+    if (message.outputPositionCompletionTxHash !== undefined) {
+      obj.output_position_completion_tx_hash =
+        message.outputPositionCompletionTxHash;
+    }
+    if (message.outputPositionRollbackTxHash !== undefined) {
+      obj.output_position_rollback_tx_hash =
+        message.outputPositionRollbackTxHash;
     }
     return obj;
   },
@@ -669,6 +764,12 @@ export const Execution: MessageFns<Execution> = {
       object.srcResolverAddress !== null
         ? ChainAddress.fromPartial(object.srcResolverAddress)
         : undefined;
+    message.inputPositionCreationTxHash =
+      object.inputPositionCreationTxHash ?? undefined;
+    message.inputPositionCompletionTxHash =
+      object.inputPositionCompletionTxHash ?? undefined;
+    message.inputPositionRollbackTxHash =
+      object.inputPositionRollbackTxHash ?? undefined;
     message.outputPositionAddress =
       object.outputPositionAddress !== undefined &&
       object.outputPositionAddress !== null
@@ -682,6 +783,12 @@ export const Execution: MessageFns<Execution> = {
             object.outputPositionPhaseTimestamps,
           )
         : undefined;
+    message.outputPositionCreationTxHash =
+      object.outputPositionCreationTxHash ?? undefined;
+    message.outputPositionCompletionTxHash =
+      object.outputPositionCompletionTxHash ?? undefined;
+    message.outputPositionRollbackTxHash =
+      object.outputPositionRollbackTxHash ?? undefined;
     return message;
   },
 };
@@ -696,6 +803,8 @@ function createBaseOrder(): Order {
     executions: [],
     estimatedFinishTimestamp: undefined,
     maximumFinishTimestamp: undefined,
+    orderCreationTxHash: undefined,
+    orderCancellationTxHash: undefined,
   };
 }
 
@@ -725,6 +834,12 @@ export const Order: MessageFns<Order> = {
         : undefined,
       maximumFinishTimestamp: isSet(object.maximum_finish_timestamp)
         ? globalThis.Number(object.maximum_finish_timestamp)
+        : undefined,
+      orderCreationTxHash: isSet(object.order_creation_tx_hash)
+        ? globalThis.String(object.order_creation_tx_hash)
+        : undefined,
+      orderCancellationTxHash: isSet(object.order_cancellation_tx_hash)
+        ? globalThis.String(object.order_cancellation_tx_hash)
         : undefined,
     };
   },
@@ -761,6 +876,12 @@ export const Order: MessageFns<Order> = {
     if (message.maximumFinishTimestamp !== undefined) {
       obj.maximum_finish_timestamp = Math.round(message.maximumFinishTimestamp);
     }
+    if (message.orderCreationTxHash !== undefined) {
+      obj.order_creation_tx_hash = message.orderCreationTxHash;
+    }
+    if (message.orderCancellationTxHash !== undefined) {
+      obj.order_cancellation_tx_hash = message.orderCancellationTxHash;
+    }
     return obj;
   },
 
@@ -785,6 +906,9 @@ export const Order: MessageFns<Order> = {
     message.estimatedFinishTimestamp =
       object.estimatedFinishTimestamp ?? undefined;
     message.maximumFinishTimestamp = object.maximumFinishTimestamp ?? undefined;
+    message.orderCreationTxHash = object.orderCreationTxHash ?? undefined;
+    message.orderCancellationTxHash =
+      object.orderCancellationTxHash ?? undefined;
     return message;
   },
 };

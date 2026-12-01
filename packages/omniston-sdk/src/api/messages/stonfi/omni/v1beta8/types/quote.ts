@@ -277,8 +277,9 @@ export interface OrderSettlementData {
    * Maximum duration since the trader creates the position before the resolver
    * must reserve the position by making the security deposit.
    *
-   * At the end of this period trader's position becomes available for manual
-   * withdrawal and Dutch auction starts if specified by escrow condition.
+   * This is a quote property. The signed/on-chain order records the resulting
+   * absolute exclusivity deadline. At that deadline public reserve and trader
+   * cancellation become available, subject to the order's validity and state.
    */
   exclusivityTimeout: number;
   /**
