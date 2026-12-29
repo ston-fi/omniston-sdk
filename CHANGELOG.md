@@ -4,6 +4,8 @@
 
 ### @ston-fi/omniston-sdk@0.8.15
 
+### @ston-fi/omniston-sdk-react@0.8.15
+
 #### Fixed
 
 - Upgraded `ws` from 8.22.0 to 8.23.4 to address [denial-of-service vulnerabilities](https://github.com/websockets/ws/releases/tag/8.23.4).
