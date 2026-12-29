@@ -1,5 +1,22 @@
 # Changelog
 
+## 29-12-2026
+
+### @ston-fi/omniston-sdk@0.8.15
+
+#### Fixed
+
+- Upgraded `ws` from 8.22.0 to 8.23.4 to address [denial-of-service vulnerabilities](https://github.com/websockets/ws/releases/tag/8.23.4).
+- Fixed an issue that could cause Node.js applications to miss the first event of a subscription. Browser applications using the default transport were unaffected.
+
+  When the subscription response and the first event arrived in the same socket read, the SDK could receive the event before registering its handler. For example, `requestForQuote` could miss `ack` and fail with `Received "quoteUpdated" before "ack" event`.
+
+  If you use the default transport, no further action is needed after upgrading the SDK.
+
+  If you use a custom transport, the fix does not apply automatically. Review the [message delivery requirements](./packages/omniston-sdk/src/api-client/Transport.ts) and update your implementation if needed.
+
+  Thanks to [@harmonyjs](https://github.com/harmonyjs) for reporting this issue in [PR #11](https://github.com/ston-fi/omniston-sdk/pull/11).
+
 ## 01-12-2026
 
 ### @ston-fi/omniston-sdk@0.8.14
