@@ -33,7 +33,11 @@ export class WebSocketTransport implements Transport {
       this.webSocket?.close();
       this.isClosing = false;
 
-      const ws = new WebSocket(this.url);
+      const ws = new WebSocket(this.url, [], {
+        // Node's ws can emit the subscribe response and first event in one read.
+        // Allow the subscription to register between messages, as in browsers.
+        allowSynchronousEvents: false,
+      });
       this.webSocket = ws;
 
       this.connectionStatusEventsSubject.next({
